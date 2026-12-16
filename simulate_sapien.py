@@ -495,7 +495,11 @@ def run(sapien, path, request, started):
     simulated = 0.0
     remember_velocities(model)
     applied = lift()
-    before = snapshot(model, simulated, timestep, gravity, buoyancy, applied, loads)
+    # Where everything is before anything moves. What acts on it then is what
+    # the first step finds -- PhysX works contacts and joint forces out only by
+    # taking one -- and is added once that step is taken.
+    before = snapshot(model, simulated, timestep, gravity, buoyancy, applied, False)
+    before_loads = None
     pictures = request.get("snapshot")
     looks = {}
     look = None
@@ -522,6 +526,8 @@ def run(sapien, path, request, started):
         scene.step()
         steps += 1
         simulated = steps * timestep
+        if loads and before_loads is None:
+            before_loads = body_loads(model, model.link_poses(), timestep, gravity, buoyancy, applied)
         broken = model.finite()
         if broken is not None:
             raise urdf_scene.Diverged(
@@ -536,6 +542,10 @@ def run(sapien, path, request, started):
             trace.append(snapshot(model, simulated, timestep, gravity, buoyancy, applied, loads))
             next_sample += interval
 
+    if loads and before_loads:
+        for body, said in before_loads.items():
+            if body in before["bodies"]:
+                before["bodies"][body].update(said)
     after = snapshot(model, simulated, timestep, gravity, buoyancy, applied, loads)
     if pictures:
         looks["after"] = urdf_scene.look(world, model.link_poses(), warnings, look)
