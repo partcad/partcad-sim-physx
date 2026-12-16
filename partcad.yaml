@@ -1,0 +1,191 @@
+# The SAPIEN plugin for PartCAD: a PartCAD scene simulated in NVIDIA PhysX 5,
+# through SAPIEN's Python API.
+#
+# One entry point, 'simulation:', because the format it reads is PartCAD's own:
+# URDF, which PartCAD's '//builtin/import' reads and '//builtin/export' writes.
+# A URDF describes a robot rather than any one engine's world, and SAPIEN reads
+# it, so this package needs no exporter of its own -- unlike the MuJoCo and
+# Gazebo plugins, whose engines read formats nobody else does. What a URDF
+# cannot say a simulation needs, PartCAD's exporter writes beside it when the
+# simulation asks for it ('names_file', below): PartCAD's name for every link
+# and joint, where every joint and body starts, and what every body displaces.
+# The scene's gravity and fluid, which a URDF cannot state either, PartCAD
+# hands the run in its request.
+#
+# A simulation plugin's contract is narrow on purpose:
+#
+#   in    a scene with the subject in it, as a file, in the format `format:`
+#         names -- PartCAD exports it before this script is started
+#   out   JSON carrying at least `before` and `after`
+#
+# What is inside `before` and `after` is the vocabulary the MuJoCo and Gazebo
+# plugins report in, so that one `validation:` reads the same against all of
+# them: see README.md.
+
+name: //pub/feature/simulate/sapien
+desc: Simulating a PartCAD scene in NVIDIA PhysX 5, through SAPIEN.
+
+# The PartCAD whose URDF export writes the names sidecar a simulation reads
+# ('names_file': PartCAD's names, each joint's map and start, each body's start,
+# frame and displacement) and whose runner hands a plugin the scene's world
+# (partcad/partcad#1066). An older PartCAD writes no sidecar and hands no world:
+# a run would start every joint at zero and every scene under Earth's gravity in
+# a vacuum, which is a wrong answer rather than a less detailed one.
+#
+# The number is the release #1066 is expected to ship in, written before it
+# merged; it is corrected to the real release when that is known, as the
+# design record's section 11 says pins written ahead of a core change are.
+partcad: ">=0.10.99"
+
+docs:
+  intro: |
+    [SAPIEN](https://sapien.ucsd.edu/) is a simulation framework whose physics
+    is [NVIDIA PhysX 5](https://github.com/NVIDIA-Omniverse/PhysX), the engine
+    Omniverse and Isaac Sim are built on, available as one MIT-licensed wheel
+    with PhysX inside it. This package runs a PartCAD scene in it.
+
+    `pc qual test --simulation` runs one under gravity and reports what
+    happened, in the vocabulary the MuJoCo and Gazebo plugins report in, so
+    a `validation:` reads the same against each:
+
+    - `bodies`: every body, under PartCAD's name for it, with its position
+      `pos` in **millimetres** and its orientation `quat` (`w x y z`) in the
+      world's frame;
+    - `joints`: every PartCAD joint, under its name, in degrees for a turn and
+      millimetres for a move (`pos`, `vel`), read back through PartCAD's own
+      `kinematics.reading()` from wherever PhysX had to count it from;
+    - each body's `mass`, `com`, `acc`, `angvel`, `angacc` and `loads` -- its
+      weight, every contact, the force and moment each joint passes it, a weld
+      to the world, a fluid's lift -- which add up to its mass times its
+      acceleration.
+
+    The scene goes in as **URDF**, written by PartCAD's own exporter with the
+    names sidecar beside it, and PartCAD hands the run the scene's gravity and
+    fluid; nothing has to be installed by hand, since PartCAD installs SAPIEN
+    into the sandbox it runs the simulation in. No GPU, Vulkan device or window
+    is used: this is PhysX's CPU solver and nothing else.
+
+    ### What PhysX is told
+
+    | | PhysX's or SAPIEN's own | What this package sets |
+    | --- | --- | --- |
+    | body friction | 0.3 | the part's material's `mu` (URDF's `<gazebo><mu1>`), static and dynamic alike; 1.0 where none is stated |
+    | how two sides combine | the **mean** of the two | (PhysX's: MuJoCo takes the larger, Gazebo's DART the smaller) |
+    | restitution | 0.1 | nought |
+    | link damping | 0.05 | nought |
+    | joint friction | 0.05, a coefficient of the force carried | nought; a URDF `<dynamics friction>` is reported, not modelled |
+    | joint damping | -- | URDF's `<dynamics damping>`, as a drive with no stiffness |
+    | sleeping | after a while at rest | never: a sleeping body is left out of the contact report |
+    | step | -- | 1 ms unless `timestep` says otherwise |
+
+    Every joint starts where the assembly shows it and every free body where
+    the scene places it, from the sidecar: a URDF holds every joint at
+    PartCAD's zero. A moving mesh collides as its convex hull.
+
+    ### What PhysX cannot run
+
+    URDF's `planar` joint, which a PhysX articulation has no joint for, is
+    refused before anything is stepped, naming the joint; PartCAD's URDF export
+    already refuses a cylindrical, screw, universal, ball or composite joint.
+    MuJoCo runs all of them.
+
+    ### A fluid
+
+    PhysX models no fluid. A scene's `medium:` is Archimedes' lift on every
+    body, applied at its centre of buoyancy each step from what PartCAD says
+    the body displaces, and the run warns that the fluid's drag is not
+    modelled: nothing damps a body moving in it, so a ballasted float the lift
+    turns upright overshoots and swings rather than settling, and a float rises
+    faster than it would in water. The fluid fills the world, as in every
+    PartCAD plugin.
+
+    ### Precision
+
+    PhysX keeps its state in single precision. A joint started at 90 degrees
+    reads 90.0000025 before anything moves, so a validation that compares a
+    start to within 1e-6 holds in MuJoCo and Gazebo and not here; 1e-4 holds in
+    all three.
+  usage: |
+    Import this package and name it from a `qual: sim:` entry:
+
+    ```yaml
+    dependencies:
+      sim-sapien:
+        type: git
+        url: <this repository>
+
+    assemblies:
+      stack:
+        type: assy
+        qual:
+          sim:
+            stands:
+              path: sim-sapien:sapien
+              offset: [[0, 0, 10], [0, 0, 1], 0]
+              validation: |
+                max(
+                    abs(after["bodies"][name]["pos"][2] - before["bodies"][name]["pos"][2])
+                    for name in before["bodies"]
+                ) < 2.0
+    ```
+
+    ```shell
+    pc qual test --simulation -a stack         # run it and check the validation
+    pc qual test --simulation --json -a stack  # and print everything PhysX reported
+    ```
+
+    Any parameter of the simulation can be set per run:
+
+    ```yaml
+            params:
+              duration: 2.0
+              timestep: 0.0005
+              samples: 100
+    ```
+
+simulation:
+  sapien:
+    desc: Run the scene in NVIDIA PhysX 5, through SAPIEN, and report where everything ended up and what acted on it.
+    url: https://sapien.ucsd.edu/
+    path: simulate_sapien.py
+    # SAPIEN, which carries PhysX in its wheel, and nothing else: the plugin is
+    # handed a file and builds the scene with SAPIEN's own URDF loader, so the
+    # sandbox needs no CAD stack at all. A range rather than an exact pin: the
+    # calls made here -- the URDF loader, an articulation's state and incoming
+    # joint forces, the contact report -- are SAPIEN 3's stable API. Wheels
+    # exist for CPython 3.10 to 3.14 on Linux x86_64, macOS and Windows.
+    #
+    # And FFmpeg, for the video of the run PartCAD asks for: the one the
+    # `imageio-ffmpeg` wheel carries. numpy, which the pictures are drawn with,
+    # comes with SAPIEN.
+    pythonRequirements:
+      - sapien>=3.0.3,<4
+      - imageio-ffmpeg>=0.5,<1
+    # PartCAD's own URDF, with the names sidecar beside it: which link and
+    # joint is which PartCAD body and joint, where each starts -- a URDF holds
+    # every joint at PartCAD's zero and a floating joint's child at its zero --
+    # and what each body displaces.
+    format: urdf
+    formatOptions:
+      names_file: true
+    # How long, in seconds of simulated time.
+    duration: 10.0
+    # PhysX's step, in seconds, when the run states none: a millisecond.
+    # timestep: 0.001
+    #
+    # The gravity to run under, in m/s^2, over the scene's. No default, since
+    # one would replace every scene's: a `qual: sim:` entry that wants another
+    # for one run says `params: {gravity: [0, 0, -1.62]}`.
+    # gravity: [0.0, 0.0, -9.81]
+    #
+    # Report every reading at this many evenly spaced instants, as 'samples'.
+    samples: 0
+    # Report what acts on every body in every reading, and which parts each
+    # body is welded from ('parts'). False reports poses alone.
+    loads: true
+    # A ground plane at z = 0, as the MuJoCo and Gazebo plugins write one: what
+    # a scene's objects stand on. Its friction is 1.0.
+    ground: true
+    # How long a run may take, in wall-clock seconds: PartCAD's to work out
+    # unless a 'qual: sim:' entry says 'params: {timeout: ...}'.
+    # timeout: 300

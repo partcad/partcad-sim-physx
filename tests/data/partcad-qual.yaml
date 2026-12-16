@@ -1,0 +1,53 @@
+# The qualification receipt of a PartCAD package, written by every qualification run, of
+# 'pc qual test' and of the IDE's tabs: every object they qualified, with its hash -- its
+# declaration, the files it is built from and the hashes of what it uses ('dependencies') --
+# and the verdict of each check and each simulation run on it at that hash. A run of some
+# objects or some checks rewrites only what it ran. Named by 'qual: receipt:' in
+# partcad.yaml, which says 'false' to write none.
+package: //
+hash: 95d08aa5a3385ec66548a83754e06e8a45cd549b3c7853a0701746eb1a93a598
+verdict: passed
+objects:
+  block:
+    kind: part
+    hash: 272351d613d5e7f31822badd32e900699828ad01d73f4ae813d2e27abe610478
+    verdict: passed
+    simulations:
+      falls: passed
+      rests: passed
+  float:
+    kind: part
+    hash: 0a94173e7f449e898e0199ae68f24cfdf2e136f5c8a9cdb16a7a643ac0f0f70d
+    dependencies:
+      //:tank: f08ea2979b4ef8192d3d9bdc476a35037b3a8724a318cac2925c9fb126c00d1e
+    verdict: passed
+    simulations:
+      floats: passed
+  pendulum:
+    kind: assembly
+    hash: acb3376468abbe8c84defd1ee9afe4d0a3f0cc77943eb54e7144b39defc9f992
+    dependencies:
+      //:bar: 4563e0573510aea894ea00f3c391f0b0c93d1a93fb21f2599c6d281335f0a6f5
+      //:bolted: 18be96d8926c0e1ac3c12895f41413b3730990df0d39f63cc7d7da37d86b663c
+      //:frame: 93e32d20ca62d2614c429af672d4877ba87b8e28b647d47d3a32ffc80ec2646d
+    verdict: passed
+    simulations:
+      swings_through: passed
+  slippery:
+    kind: scene
+    hash: e81386e9b345cd798c75b3ebdb9a35d23fe20f93c5dd6968610f25e4c6c51656
+    dependencies:
+      //:ptfe_block: b1b4d4cc8cd6b448a93845fd07bff964bbe9efd79a38c18bc3adfa029eebfa5f
+      //:tilted: a216dc3d6979f4635f96e715a90879e59344ca56dd1bab000ba1c6f966c37707
+    verdict: passed
+    simulations:
+      slides_off: passed
+  stable:
+    kind: scene
+    hash: 458ec0fa004522449462cdffaa8880552204b377cef0993aaf1826ee12663070
+    dependencies:
+      //:block: 272351d613d5e7f31822badd32e900699828ad01d73f4ae813d2e27abe610478
+      //:tilted: a216dc3d6979f4635f96e715a90879e59344ca56dd1bab000ba1c6f966c37707
+    verdict: passed
+    simulations:
+      stands: passed
