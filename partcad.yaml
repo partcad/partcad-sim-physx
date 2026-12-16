@@ -35,7 +35,7 @@ desc: Simulating a PartCAD scene in NVIDIA PhysX 5, through SAPIEN.
 # The number is the release #1066 is expected to ship in, written before it
 # merged; it is corrected to the real release when that is known, as the
 # design record's section 11 says pins written ahead of a core change are.
-partcad: ">=0.10.99"
+partcad: ">=0.10.101"
 
 docs:
   intro: |
