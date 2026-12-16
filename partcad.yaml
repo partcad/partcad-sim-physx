@@ -22,7 +22,7 @@
 # plugins report in, so that one `validation:` reads the same against all of
 # them: see README.md.
 
-name: //pub/feature/simulate/sapien
+name: //pub/feature/simulate/physx
 desc: Simulating a PartCAD scene in NVIDIA PhysX 5, through SAPIEN.
 
 # The PartCAD whose URDF export writes the names sidecar a simulation reads
@@ -110,9 +110,9 @@ docs:
 
     ```yaml
     dependencies:
-      sim-sapien:
+      sim-physx:
         type: git
-        url: <this repository>
+        url: https://github.com/partcad/partcad-sim-physx.git
 
     assemblies:
       stack:
@@ -120,7 +120,7 @@ docs:
         qual:
           sim:
             stands:
-              path: sim-sapien:sapien
+              path: sim-physx:physx
               offset: [[0, 0, 10], [0, 0, 1], 0]
               validation: |
                 max(
@@ -144,7 +144,7 @@ docs:
     ```
 
 simulation:
-  sapien:
+  physx:
     desc: Run the scene in NVIDIA PhysX 5, through SAPIEN, and report where everything ended up and what acted on it.
     url: https://sapien.ucsd.edu/
     path: simulate_sapien.py

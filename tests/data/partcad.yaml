@@ -4,7 +4,7 @@
 # in, which is what a user's package declares as a `git` one, so that what is
 # under test is the plugin used the way a package uses it. Deliberately
 # unnamed: a root package's `name:` would put the plugin under it, and
-# `sim-sapien:sapien` would resolve to nothing.
+# `sim-physx:physx` would resolve to nothing.
 #
 # Every part is `type: basic`, built from its numbers in PartCAD's own process,
 # so that the tests need no CAD sandbox; and every claim is a closed form, the
@@ -12,7 +12,7 @@
 # hold MuJoCo and Gazebo to.
 
 dependencies:
-  sim-sapien:
+  sim-physx:
     type: local
     path: ../..
 
@@ -51,7 +51,7 @@ parts:
       sim:
         rests:
           desc: Set down on the floor, it stays where it was put, held up by the floor with its weight
-          path: sim-sapien:sapien
+          path: sim-physx:physx
           offset: [[0, 0, 10], [0, 0, 1], 0]
           params:
             duration: 1.0
@@ -66,7 +66,7 @@ parts:
             )
         falls:
           desc: Dropped from 100 mm, it falls g t^2 / 2 -- 49.05 mm in 0.1 s
-          path: sim-sapien:sapien
+          path: sim-physx:physx
           offset: [[0, 0, 110], [0, 0, 1], 0]
           params:
             duration: 0.1
@@ -87,7 +87,7 @@ parts:
       sim:
         floats:
           desc: It rises at (rho V - m) g / m -- 16.33 m/s^2, since nothing but its lift and its weight act on it
-          path: sim-sapien:sapien
+          path: sim-physx:physx
           scene: :tank
           offset: [[0, 0, 100], [0, 0, 1], 0]
           params:
@@ -129,7 +129,7 @@ assemblies:
           desc: |
             It passes the bottom at sqrt(2 g d / (I/m)) = 567.41 deg/s, K(sin 45 deg) sqrt((I/m) / (g d)) =
             0.26477 s in, and its start reads 90 -- to 1e-4, since PhysX keeps its state in single precision
-          path: sim-sapien:sapien
+          path: sim-physx:physx
           scene: :bolted
           offset: [[0, 0, 400], [0, 0, 1], 0]
           params:
@@ -197,7 +197,7 @@ scenes:
       sim:
         stands:
           desc: Pulled sideways by a quarter of its weight (tan 15 deg = 0.268), aluminium (1.05) holds
-          path: sim-sapien:sapien
+          path: sim-physx:physx
           scene: :tilted
           offset: [[0, 0, 10], [0, 0, 1], 0]
           params:
@@ -217,7 +217,7 @@ scenes:
       sim:
         slides_off:
           desc: The top block slides off the bottom one and falls to the floor
-          path: sim-sapien:sapien
+          path: sim-physx:physx
           scene: :tilted
           offset: [[0, 0, 10], [0, 0, 1], 0]
           params:

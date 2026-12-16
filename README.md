@@ -1,4 +1,4 @@
-# PartCAD plugin: SAPIEN (NVIDIA PhysX 5)
+# PartCAD plugin: NVIDIA PhysX 5, through SAPIEN
 
 A [PartCAD](https://github.com/partcad/partcad) simulation plugin that runs a
 PartCAD part, assembly or scene in [NVIDIA PhysX 5](https://github.com/NVIDIA-Omniverse/PhysX),
@@ -11,9 +11,9 @@ reports in the vocabulary PartCAD's MuJoCo and Gazebo plugins report in, so a
 
 ```yaml
 dependencies:
-  sim-sapien:
+  sim-physx:
     type: git
-    url: <this repository>
+    url: https://github.com/partcad/partcad-sim-physx.git
 
 parts:
   block:
@@ -22,7 +22,7 @@ parts:
     qual:
       sim:
         rests:
-          path: sim-sapien:sapien
+          path: sim-physx:physx
           offset: [[0, 0, 10], [0, 0, 1], 0]
           validation: |
             abs(after["bodies"]["subject"]["pos"][2] - before["bodies"]["subject"]["pos"][2]) < 0.5
