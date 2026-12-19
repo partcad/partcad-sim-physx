@@ -32,9 +32,7 @@ desc: Simulating a PartCAD scene in NVIDIA PhysX 5, through SAPIEN.
 # a run would start every joint at zero and every scene under Earth's gravity in
 # a vacuum, which is a wrong answer rather than a less detailed one.
 #
-# The number is the release #1066 is expected to ship in, written before it
-# merged; it is corrected to the real release when that is known, as the
-# design record's section 11 says pins written ahead of a core change are.
+# 0.10.101 is the release #1066 shipped in.
 partcad: ">=0.10.101"
 
 docs:
