@@ -129,6 +129,52 @@ reads 90.0000025 before anything moves, and a body placed 400 mm up reads
 6e-5 mm off it. A validation that compares a start to within 1e-6 holds in
 MuJoCo and Gazebo and not here; 1e-4 holds in all three.
 
+## The poses PartCAD draws the run from
+
+A PartCAD that draws a run itself (0.10.129 on, reading `feed: poses` on this
+package's declaration) asks for no picture and no video. It asks instead for
+the run's *poses*: where every body is, at 25 frames a second of simulated
+time, and each joint's position - written as PhysX steps, frame by frame
+into the spool its request names, so that PartCAD takes each frame while the
+run is still going, and draws the run from any viewpoint, at any size, over any
+stretch of it, afterwards and without running it again (`urdf_scene.Feed`). A
+frame is the first step at or past its instant, as a video's frame is; a body's
+pose is the one the run's readings report, under PartCAD's name, in
+millimetres; a joint's position is its reading's, in degrees or millimetres
+from PartCAD's zero. Before the first frame, the feed's manifest names the
+bodies, says what this plugin added to the scene PartCAD wrote - the ground, a
+plane through the origin facing up - and the step, the gravity and the length
+of the run, so that what PartCAD draws is what PhysX saw.
+
+With it, `pc qual sim render` draws the run from any `--view`, writes it as an
+animated glTF (`-t glb`), and `pc qual sim export -t csv` writes its
+trajectory. A PartCAD from before asks for the pictures and the video, which
+this package still draws (see "Pictures and video" below).
+
+## What a run keeps
+
+A run also keeps the scene PhysX was started with, for the next tool, in
+PartCAD's record of the run - the directory the scene was exported into
+(`urdf_scene.keep`):
+
+| type | what it is |
+| --- | --- |
+| `urdf` | the URDF PartCAD wrote, the meshes it refers to (`<scene>_meshes/` unless a package's export put them elsewhere: read from the URDF, not assumed) and the sidecar of PartCAD's names (`<scene>.urdf.names.json`) |
+
+```shell
+pc qual sim export -t urdf :block       # block.<simulation>.urdf/: the scene, its meshes, its names
+```
+
+It is handed out as PartCAD wrote it, so the `urdf` directory opens in any
+tool that reads URDF as it is - not the pieces PhysX is handed one free
+body at a time (see "How a scene reaches PhysX"), which name their meshes
+where they are on the machine that ran. A URDF has nowhere to say the step and
+the gravity a run used; the record's states and `pc qual sim export -t yaml`
+do. A file reached through a link is not kept, and the run says so in a
+warning. `keeps:` on the `simulation:` declaration says the same, so any other
+type is refused before anything runs. The record is cached with the run, so
+exporting a run that has not changed runs nothing.
+
 ## Bounds
 
 As the MuJoCo plugin bounds a run: refused before it starts when its
@@ -139,7 +185,8 @@ stops being a number.
 
 ## Pictures and video
 
-The two snapshots and the video PartCAD asks every run for are drawn on the CPU
+The two snapshots and the video a PartCAD from before 0.10.129 asks every run
+for (see "The poses PartCAD draws the run from") are drawn on the CPU
 by `snapshot_raster.py` (the same file the MuJoCo and Gazebo plugins carry)
 from the URDF's own meshes at PhysX's poses, and encoded by the FFmpeg the
 `imageio-ffmpeg` wheel carries. A picture that cannot be made is a warning,
@@ -153,8 +200,10 @@ pytest -v
 ```
 
 `test_urdf_scene.py` needs no engine; `test_sapien.py` runs PhysX on scenes
-PartCAD exported (`tests/fixtures`); `test_simulations.py` runs every claim the
-package in `tests/data` declares through PartCAD, closed forms all.
+PartCAD exported (`tests/fixtures`), and `test_feed.py` the poses those runs
+hand over and the scene they keep; `test_simulations.py` runs every claim the
+package in `tests/data` declares through PartCAD, closed forms all, and one run
+drawn from its poses with its scene in its record.
 
 `urdf_scene.py`, `snapshot_raster.py`, `test_urdf_scene.py` and `conftest.py` are
 copies of files shared with PartCAD's other URDF plugins: edit them there and
